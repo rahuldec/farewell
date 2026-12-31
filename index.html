@@ -39,7 +39,14 @@
   h2 { font-size: 2rem; font-weight: 800; line-height: 1.1; margin-bottom: 14px; color: var(--maroon); overflow-wrap: anywhere; }
   article p { white-space: pre-line; overflow-wrap: anywhere; }
   .wish { margin-top: 16px; padding-top: 16px; border-top: 1px solid #821d1340; font-weight: 600; }
+  .from:focus { outline: none; }
   article .from { margin-top: 18px; font-size: 1.125rem; font-weight: 700; text-align: right; color: var(--maroon); }
+
+  .hint { margin-top: 18px; font-size: .875rem; color: var(--maroon); }
+  .scratch { position: relative; display: block; width: 100%; height: 60px; margin-top: 6px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+    background: #fff; color: var(--maroon); font: 700 1.125rem Poppins, sans-serif; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scratch:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
 
   @media (max-width: 640px) {
     header { padding-top: 32px; padding-bottom: 28px; }
@@ -90,10 +97,68 @@ function add(parent, tag, text, cls) {
   parent.append(el);
 }
 
+const foil = new Image();
+foil.src = 'smiley.png';
+const revealed = new Set(); // names already scratched stay visible when the sheet refreshes
+
+// Hides the writer's name under foil; scratching half of it (or pressing Enter) reveals the name.
+function addScratch(card, name, id) {
+  if (!name) return;
+  if (revealed.has(id)) return add(card, 'p', name, 'from');
+  add(card, 'p', 'Who wrote this? Scratch to find out.', 'hint');
+  const box = document.createElement('button');
+  box.type = 'button';
+  box.className = 'scratch';
+  box.textContent = name;
+  box.setAttribute('aria-label', 'Reveal who wrote this message');
+  const canvas = document.createElement('canvas');
+  canvas.width = 600;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#ec6724';
+  ctx.fillRect(0, 0, 600, 120);
+  if (foil.naturalWidth) for (let x = 0; x < 600; x += 100) ctx.drawImage(foil, x, 10, 100, 100);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineWidth = 56;
+  ctx.lineCap = 'round';
+  box.append(canvas);
+  card.append(box);
+
+  const reveal = () => {
+    revealed.add(id);
+    box.previousSibling.remove();
+    const from = document.createElement('p');
+    from.className = 'from';
+    from.textContent = name;
+    from.tabIndex = -1;
+    box.replaceWith(from);
+    from.focus({ preventScroll: true });
+  };
+  let last;
+  const scratch = e => {
+    if (!last) return;
+    const r = canvas.getBoundingClientRect();
+    const at = [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 120 / r.height];
+    ctx.beginPath();
+    ctx.moveTo(...last === true ? at : last);
+    ctx.lineTo(...at);
+    ctx.stroke();
+    last = at;
+    const px = ctx.getImageData(0, 0, 600, 120).data;
+    let clear = 0;
+    for (let i = 3; i < px.length; i += 160) if (!px[i]) clear++;
+    if (clear / (px.length / 160) > .5) reveal();
+  };
+  box.onpointerdown = e => { box.setPointerCapture(e.pointerId); last = true; scratch(e); };
+  box.onpointermove = scratch;
+  box.onpointerup = box.onpointercancel = () => { last = null; };
+  box.onclick = e => { if (!e.detail) reveal(); }; // detail 0: keyboard, not a mouse or finger
+}
+
 let shown = '';
 async function load() {
   try {
-    const res = await fetch(URL_);
+    const [res] = await Promise.all([fetch(URL_), foil.decode().catch(() => {})]);
     if (!res.ok) throw new Error(`Sheet returned ${res.status}`);
     const raw = await res.text();
     const data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
@@ -122,7 +187,7 @@ async function load() {
       add(card, 'h2', word);
       add(card, 'p', memory);
       add(card, 'p', wish, 'wish');
-      add(card, 'p', from, 'from');
+      addScratch(card, from, JSON.stringify([from, word, memory, wish]));
       return card;
     }));
     const n = document.createElement('b');
