@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Appreciation wall</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap">
+<style>
+  :root { --wall: #17394a; --ink: #1d2430; --marigold: #ffb01f; --light: #f3f8fa; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--wall); color: var(--light); font: 400 1.0625rem/1.6 Mukta, sans-serif; min-height: 100vh; }
+
+  /* Marigold garland hung along the top of the wall */
+  .garland { height: 34px; background:
+    radial-gradient(circle at 17px 13px, #ff8a00 0 4px, var(--marigold) 5px 12px, transparent 13px) 0 0 / 34px 34px repeat-x,
+    radial-gradient(circle at 17px 19px, #d9480f 0 4px, #ff7a1a 5px 12px, transparent 13px) 17px 0 / 34px 34px repeat-x; }
+
+  header, main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  header { padding-top: 48px; padding-bottom: 36px; }
+  h1, h2, .count b { font-family: "Baloo 2", sans-serif; font-weight: 800; line-height: 1; }
+  h1 { font-size: clamp(2.75rem, 9vw, 6rem); color: var(--marigold); overflow-wrap: anywhere; }
+  .count { margin-top: 12px; font-size: 1.25rem; }
+  .count b { font-size: 1.75rem; }
+
+  main { columns: 340px 3; column-gap: 24px; padding-bottom: 64px; }
+  article { break-inside: avoid; margin-bottom: 24px; padding: 28px 26px 22px; color: var(--ink); background: var(--paper); border-radius: 4px; box-shadow: 0 10px 22px #0005; }
+  article:nth-child(4n+1) { --paper: #ffd977; }
+  article:nth-child(4n+2) { --paper: #ffc4cf; }
+  article:nth-child(4n+3) { --paper: #bfe8d4; }
+  article:nth-child(4n)   { --paper: #c9dcff; }
+  h2 { font-size: 2.25rem; margin-bottom: 14px; overflow-wrap: anywhere; }
+  article p { white-space: pre-line; overflow-wrap: anywhere; }
+  .wish { margin-top: 14px; padding-top: 14px; border-top: 2px dotted #1d243066; font-weight: 600; }
+  .from { margin-top: 18px; font: 600 1.25rem/1.2 "Baloo 2", sans-serif; text-align: right; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    article { animation: pin .45s ease-out both; }
+    @keyframes pin { from { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); } }
+  }
+  @media print {
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    article { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="garland" aria-hidden="true"></div>
+<header>
+  <h1 id="title"></h1>
+  <p class="count" id="count" role="status">Loading messages…</p>
+</header>
+<main id="wall"></main>
+
+<script>
+const SHEET = '10Ry_CF92t-x2beKyeA2YpeJIeqf_P_AoLwx6Iiv7y0Y';
+// Only columns C-G are requested, so the IP Address column never reaches the page.
+const URL_ = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=1&tq=${encodeURIComponent('select C,D,E,F,G')}`;
+// Another colleague's wall: add ?for=Name to the address.
+const person = new URLSearchParams(location.search).get('for')?.trim() || 'Anshika';
+// Sentences about private chats are left off the wall.
+const PRIVATE = /[^.!?]*talk about someone else[^.!?]*[.!?]\s*(?:😄\s*)?/giu;
+
+const $ = id => document.getElementById(id);
+$('title').textContent = `Thank you, ${person}!`;
+document.title = `Appreciation wall for ${person}`;
+
+function add(parent, tag, text, cls) {
+  if (!text) return;
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+}
+
+let shown = '';
+async function load() {
+  try {
+    const res = await fetch(URL_);
+    if (!res.ok) throw new Error(`Sheet returned ${res.status}`);
+    const raw = await res.text();
+    const data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    if (data.status === 'error') throw new Error(data.errors?.[0]?.message);
+    const notes = data.table.rows
+      .map(r => Array.from({ length: 5 }, (_, i) => String(r.c[i]?.v ?? '').replace(PRIVATE, ' ').trim()))
+      .filter(([to]) => to.toLowerCase() === person.toLowerCase());
+
+    const key = JSON.stringify(notes);
+    if (key === shown) return;
+    shown = key;
+    $('wall').replaceChildren(...notes.map(([, from, word, memory, wish]) => {
+      const card = document.createElement('article');
+      add(card, 'h2', word);
+      add(card, 'p', memory);
+      add(card, 'p', wish, 'wish');
+      add(card, 'p', from, 'from');
+      return card;
+    }));
+    const n = document.createElement('b');
+    n.textContent = notes.length;
+    $('count').replaceChildren(...(notes.length
+      ? [n, notes.length === 1 ? ' colleague left you a message' : ' colleagues left you a message']
+      : ['No messages yet. They appear here as colleagues fill in the form.']));
+  } catch (err) {
+    console.error(err);
+    if (!shown) $('count').textContent = 'The messages could not be loaded. Check your connection; this page tries again every minute.';
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
