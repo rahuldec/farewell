@@ -4,36 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="smiley.png">
 <title>Appreciation wall</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@700;800&display=swap">
 <style>
-  :root { --wall: #17394a; --ink: #1d2430; --marigold: #ffb01f; --light: #f3f8fa; }
+  /* Okie Dokie brand: orange, maroon, yellow */
+  :root { --orange: #ec6724; --maroon: #821d13; --yellow: #fcde5c; --deep: #360a05; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--wall); color: var(--light); font: 400 1.0625rem/1.6 Mukta, sans-serif; min-height: 100vh; }
+  body { background: var(--orange); color: var(--deep); font: 400 1rem/1.65 Inter, sans-serif; min-height: 100vh; }
 
-  /* Marigold garland hung along the top of the wall */
-  .garland { height: 34px; background:
-    radial-gradient(circle at 17px 13px, #ff8a00 0 4px, var(--marigold) 5px 12px, transparent 13px) 0 0 / 34px 34px repeat-x,
-    radial-gradient(circle at 17px 19px, #d9480f 0 4px, #ff7a1a 5px 12px, transparent 13px) 17px 0 / 34px 34px repeat-x; }
+  .brand { background: #fff; padding: 14px 24px; }
+  .brand img { display: block; width: 208px; height: auto; margin: 0 auto; }
 
   header, main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-  header { padding-top: 48px; padding-bottom: 36px; }
-  h1, h2, .count b { font-family: "Baloo 2", sans-serif; font-weight: 800; line-height: 1; }
-  h1 { font-size: clamp(2.75rem, 9vw, 6rem); color: var(--marigold); overflow-wrap: anywhere; }
-  .count { margin-top: 12px; font-size: 1.25rem; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 48px; padding-bottom: 40px; }
+  header img { width: 150px; height: 150px; flex: none; }
+  h1, h2, .count b, .from { font-family: Poppins, sans-serif; }
+  h1 { font-size: clamp(2.5rem, 7.5vw, 5.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: #fff; overflow-wrap: anywhere; }
+  .count { margin-top: 14px; font-size: 1.25rem; font-weight: 600; }
   .count b { font-size: 1.75rem; }
 
   main { columns: 340px 3; column-gap: 24px; padding-bottom: 64px; }
-  article { break-inside: avoid; margin-bottom: 24px; padding: 28px 26px 22px; color: var(--ink); background: var(--paper); border-radius: 4px; box-shadow: 0 10px 22px #0005; }
-  article:nth-child(4n+1) { --paper: #ffd977; }
-  article:nth-child(4n+2) { --paper: #ffc4cf; }
-  article:nth-child(4n+3) { --paper: #bfe8d4; }
-  article:nth-child(4n)   { --paper: #c9dcff; }
-  h2 { font-size: 2.25rem; margin-bottom: 14px; overflow-wrap: anywhere; }
+  article { break-inside: avoid; margin-bottom: 24px; padding: 28px 26px 24px; background: #fff; border-radius: 14px; box-shadow: 0 8px 20px #821d1340; }
+  article:nth-child(3n+2) { background: var(--yellow); }
+  article:nth-child(3n)   { background: #fdf0e8; }
+  h2 { font-size: 2rem; font-weight: 800; line-height: 1.1; margin-bottom: 14px; color: var(--maroon); overflow-wrap: anywhere; }
   article p { white-space: pre-line; overflow-wrap: anywhere; }
-  .wish { margin-top: 14px; padding-top: 14px; border-top: 2px dotted #1d243066; font-weight: 600; }
-  .from { margin-top: 18px; font: 600 1.25rem/1.2 "Baloo 2", sans-serif; text-align: right; }
+  .wish { margin-top: 16px; padding-top: 16px; border-top: 1px solid #821d1340; font-weight: 600; }
+  article .from { margin-top: 18px; font-size: 1.125rem; font-weight: 700; text-align: right; color: var(--maroon); }
+
+  @media (max-width: 640px) {
+    header { padding-top: 32px; padding-bottom: 28px; }
+    header img { display: none; }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     article { animation: pin .45s ease-out both; }
@@ -46,10 +50,13 @@
 </style>
 </head>
 <body>
-<div class="garland" aria-hidden="true"></div>
+<div class="brand"><img src="logo.png" width="1024" height="305" alt="Okie Dokie, Campus Automation Partner"></div>
 <header>
-  <h1 id="title"></h1>
-  <p class="count" id="count" role="status">Loading messages…</p>
+  <div>
+    <h1 id="title"></h1>
+    <p class="count" id="count" role="status">Loading messages…</p>
+  </div>
+  <img src="smiley.png" alt="">
 </header>
 <main id="wall"></main>
 
