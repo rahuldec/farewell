@@ -25,6 +25,13 @@
   .count { margin-top: 14px; font-size: 1.25rem; font-weight: 600; }
   .count b { font-size: 1.75rem; }
 
+  nav { display: flex; flex-wrap: wrap; gap: 10px; max-width: 1240px; margin: 0 auto; padding: 0 24px 28px; }
+  nav[hidden] { display: none; }
+  nav a { padding: 10px 20px; border-radius: 99px; background: #fff; color: var(--maroon); font-weight: 600; text-decoration: none; }
+  nav a:hover { background: var(--yellow); }
+  nav a[aria-current] { background: var(--maroon); color: #fff; }
+  nav a:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
+
   main { columns: 340px 3; column-gap: 24px; padding-bottom: 64px; }
   article { break-inside: avoid; margin-bottom: 24px; padding: 28px 26px 24px; background: #fff; border-radius: 14px; box-shadow: 0 8px 20px #821d1340; }
   article:nth-child(3n+2) { background: var(--yellow); }
@@ -53,25 +60,27 @@
 <div class="brand"><img src="logo.png" width="1024" height="305" alt="Okie Dokie, Campus Automation Partner"></div>
 <header>
   <div>
-    <h1 id="title"></h1>
+    <h1 id="title">Thank you!</h1>
     <p class="count" id="count" role="status">Loading messages…</p>
   </div>
   <img src="smiley.png" alt="">
 </header>
+<nav id="people" aria-label="Choose a colleague" hidden></nav>
 <main id="wall"></main>
 
 <script>
 const SHEET = '10Ry_CF92t-x2beKyeA2YpeJIeqf_P_AoLwx6Iiv7y0Y';
 // Only columns C-G are requested, so the IP Address column never reaches the page.
 const URL_ = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=1&tq=${encodeURIComponent('select C,D,E,F,G')}`;
-// Another colleague's wall: add ?for=Name to the address.
-const person = new URLSearchParams(location.search).get('for')?.trim() || 'Anshika';
+// ?for=Name picks a colleague's wall; without it, the first name in the sheet is shown.
+const asked = new URLSearchParams(location.search).get('for')?.trim();
 // Sentences about private chats are left off the wall.
 const PRIVATE = /[^.!?]*talk about someone else[^.!?]*[.!?]\s*(?:😄\s*)?/giu;
 
 const $ = id => document.getElementById(id);
-$('title').textContent = `Thank you, ${person}!`;
-document.title = `Appreciation wall for ${person}`;
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+// One "For" cell can hold several names: "Anshika, Rahul", "Anshika; Rahul", "Anshika & Rahul", "Anshika and Rahul".
+const names = cell => cell.split(/[,;&\n]|\sand\s/i).map(n => n.trim()).filter(Boolean);
 
 function add(parent, tag, text, cls) {
   if (!text) return;
@@ -89,13 +98,25 @@ async function load() {
     const raw = await res.text();
     const data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     if (data.status === 'error') throw new Error(data.errors?.[0]?.message);
-    const notes = data.table.rows
-      .map(r => Array.from({ length: 5 }, (_, i) => String(r.c[i]?.v ?? '').replace(PRIVATE, ' ').trim()))
-      .filter(([to]) => to.toLowerCase() === person.toLowerCase());
-
-    const key = JSON.stringify(notes);
+    const all = data.table.rows
+      .map(r => Array.from({ length: 5 }, (_, i) => String(r.c[i]?.v ?? '').replace(PRIVATE, ' ').trim()));
+    const key = JSON.stringify(all);
     if (key === shown) return;
     shown = key;
+
+    const people = all.flatMap(([to]) => names(to)).filter((n, i, list) => list.findIndex(m => same(m, n)) === i);
+    const person = people.find(n => same(n, asked || people[0])) || asked || 'team';
+    const notes = all.filter(([to]) => names(to).some(n => same(n, person)));
+    $('title').textContent = `Thank you, ${person}!`;
+    document.title = `Appreciation wall for ${person}`;
+    $('people').hidden = people.length < 2;
+    $('people').replaceChildren(...people.map(n => {
+      const a = document.createElement('a');
+      a.href = `?for=${encodeURIComponent(n)}`;
+      a.textContent = n;
+      if (same(n, person)) a.setAttribute('aria-current', 'page');
+      return a;
+    }));
     $('wall').replaceChildren(...notes.map(([, from, word, memory, wish]) => {
       const card = document.createElement('article');
       add(card, 'h2', word);
