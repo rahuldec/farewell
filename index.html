@@ -18,8 +18,7 @@
   .brand img { display: block; width: 208px; height: auto; margin: 0 auto; }
 
   header, main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 48px; padding-bottom: 40px; }
-  header img { width: 150px; height: 150px; flex: none; }
+  header { padding-top: 48px; padding-bottom: 40px; }
   h1, h2, .count b, .from { font-family: Poppins, sans-serif; }
   h1 { font-size: clamp(2.5rem, 7.5vw, 5.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: #fff; overflow-wrap: anywhere; }
   .count { margin-top: 14px; font-size: 1.25rem; font-weight: 600; }
@@ -50,7 +49,6 @@
 
   @media (max-width: 640px) {
     header { padding-top: 32px; padding-bottom: 28px; }
-    header img { display: none; }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -70,7 +68,6 @@
     <h1 id="title">Thank you!</h1>
     <p class="count" id="count" role="status">Loading messages…</p>
   </div>
-  <img src="smiley.png" alt="">
 </header>
 <nav id="people" aria-label="Choose a colleague" hidden></nav>
 <main id="wall"></main>
